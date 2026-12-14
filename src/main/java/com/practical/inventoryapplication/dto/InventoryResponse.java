@@ -1,5 +1,6 @@
-package com.practical.inventoryapplication.entity;
+package com.practical.inventoryapplication.dto;
 
+import com.practical.inventoryapplication.entity.InventoryItem;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
@@ -12,6 +13,5 @@ import java.util.List;
 public class InventoryResponse {
     int available_quantity;
     String item_location;
-    List<Item> items;
-    OrderInformation orderInformation;
+    List<InventoryItem> items;
 }

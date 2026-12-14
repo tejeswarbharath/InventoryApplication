@@ -1,4 +1,4 @@
-package com.practical.inventoryapplication.utility;
+package com.practical.inventoryapplication.exception;
 
 import lombok.Getter;
 import lombok.Setter;
