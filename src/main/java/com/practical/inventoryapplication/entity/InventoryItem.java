@@ -3,23 +3,27 @@ package com.practical.inventoryapplication.entity;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "inventory_items")
+@Table(
+        name = "product_stock",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_product_stock_product",
+                columnNames = "product_id"
+        )
+)
 public class InventoryItem {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(name = "product_id", nullable = false)
     private Long productId;
 
-    @Column(nullable = false)
+    @Column(name = "available_quantity", nullable = false)
     private int availableQuantity;
 
+    @Column(name = "item_location")
     private String itemLocation;
-
-    @Version
-    private Long version;
 
     public InventoryItem() {
     }
@@ -50,9 +54,5 @@ public class InventoryItem {
 
     public void setItemLocation(String itemLocation) {
         this.itemLocation = itemLocation;
-    }
-
-    public Long getVersion() {
-        return version;
     }
 }

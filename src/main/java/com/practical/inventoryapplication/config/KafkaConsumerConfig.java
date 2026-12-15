@@ -1,17 +1,15 @@
 package com.practical.inventoryapplication.config;
 
 import com.practical.inventoryapplication.dto.event.OrderCreatedEvent;
-
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.common.serialization.StringDeserializer;
-
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.support.serializer.JacksonJsonDeserializer;
-
+import org.springframework.beans.factory.annotation.Value;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -19,22 +17,24 @@ import java.util.Map;
 public class KafkaConsumerConfig {
 
     @Bean
-    public ConsumerFactory<String, OrderCreatedEvent> consumerFactory() {
+    public ConsumerFactory<String, OrderCreatedEvent> consumerFactory(
+            @Value("${spring.kafka.bootstrap-servers:localhost:9092}")
+            String bootstrapServers) {
 
-        Map<String, Object> props = new HashMap<>();
+        Map<String, Object> properties = new HashMap<>();
 
-        props.put(
+        properties.put(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG,
-                "localhost:9092"
+                bootstrapServers
         );
 
-        props.put(
+        properties.put(
                 ConsumerConfig.GROUP_ID_CONFIG,
                 "inventory-group"
         );
 
         return new DefaultKafkaConsumerFactory<>(
-                props,
+                properties,
                 new StringDeserializer(),
                 new JacksonJsonDeserializer<>(
                         OrderCreatedEvent.class
@@ -43,13 +43,15 @@ public class KafkaConsumerConfig {
     }
 
     @Bean
-    public ConcurrentKafkaListenerContainerFactory<String, OrderCreatedEvent>
-    kafkaListenerContainerFactory() {
+    public ConcurrentKafkaListenerContainerFactory<
+            String, OrderCreatedEvent> kafkaListenerContainerFactory(
+            ConsumerFactory<String, OrderCreatedEvent> consumerFactory) {
 
-        ConcurrentKafkaListenerContainerFactory<String, OrderCreatedEvent>
-                factory = new ConcurrentKafkaListenerContainerFactory<>();
+        ConcurrentKafkaListenerContainerFactory<
+                String, OrderCreatedEvent> factory =
+                new ConcurrentKafkaListenerContainerFactory<>();
 
-        factory.setConsumerFactory(consumerFactory());
+        factory.setConsumerFactory(consumerFactory);
 
         return factory;
     }
