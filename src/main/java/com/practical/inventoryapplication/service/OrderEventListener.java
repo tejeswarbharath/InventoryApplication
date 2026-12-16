@@ -8,6 +8,9 @@ import org.springframework.stereotype.Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.concurrent.TimeUnit;
+import org.springframework.kafka.annotation.RetryableTopic;
+import org.springframework.kafka.annotation.BackOff;
+import org.springframework.kafka.annotation.DltHandler;
 
 @Service
 public class OrderEventListener {
@@ -33,6 +36,16 @@ public class OrderEventListener {
         this.kafkaTemplate = inventoryResultKafkaTemplate;
     }
 
+    @RetryableTopic(
+            attempts = "4",
+            backOff = @BackOff(
+                    delay = 1000,
+                    multiplier = 2.0,
+                    maxDelay = 10000
+            ),
+            kafkaTemplate = "defaultRetryTopicKafkaTemplate",
+            dltTopicSuffix = "-dlt"
+    )
     @KafkaListener(
             topics = "orders-lifecycle-topic",
             groupId = "inventory-group"
@@ -45,20 +58,11 @@ public class OrderEventListener {
                 event.orderId()
         );
 
-        // Service transaction commits before this method continues.
-
         InventoryReservationResultEvent result =
                 reservationService.reserveStock(event);
 
-        log.info(
-                "Inventory decision for Order {}: {}",
-                result.orderId(),
-                result.status()
-        );
-
-        // Publish the response back to Order Service.
         kafkaTemplate.send(
-                RESULT_TOPIC,
+                "inventory-reservation-results-topic",
                 result.orderId().toString(),
                 result
         ).get(10, TimeUnit.SECONDS);
@@ -68,5 +72,18 @@ public class OrderEventListener {
                 result.orderId(),
                 result.status()
         );
+    }
+
+    @DltHandler
+    public void handleDeadLetterEvent(OrderCreatedEvent event) {
+
+        log.error(
+                "Order event moved to DLT. Order ID: {}",
+                event.orderId()
+        );
+
+        // Production improvement:
+        // Persist failure details and alert operations.
+        // Do not silently discard the failed business event.
     }
 }
